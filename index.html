@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>退職届メーカー</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  @media print {
+    body > div > .no-print { display: none !important; }
+    .print-only { display: block !important; }
+    #vertical-preview { page-break-inside: avoid; }
+  }
+  /* Vertical writing simulation */
+  #vertical-preview {
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+    font-family: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", serif;
+  }
+</style>
+</head>
+<body class="bg-gradient-to-br from-gray-50 to-slate-100 min-h-screen p-4">
+<div class="max-w-2xl mx-auto">
+  <header class="text-center py-6 no-print">
+    <h1 class="text-3xl font-extrabold text-gray-800 tracking-tight">📄 退職届メーカー</h1>
+    <p class="text-sm text-gray-500 mt-1">縦書き・横書き テンプレート生成</p>
+  </header>
+
+  <!-- Form -->
+  <div class="bg-white rounded-2xl shadow-lg p-6 mb-4 no-print">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <label class="block text-sm font-semibold text-gray-600 mb-1">氏名</label>
+        <input id="f-name" type="text" placeholder="山田 太郎" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-gray-400 outline-none">
+      </div>
+      <div>
+        <label class="block text-sm font-semibold text-gray-600 mb-1">所属部署</label>
+        <input id="f-dept" type="text" placeholder="営業部" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-gray-400 outline-none">
+      </div>
+      <div>
+        <label class="block text-sm font-semibold text-gray-600 mb-1">役職</label>
+        <input id="f-title" type="text" placeholder="主任" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-gray-400 outline-none">
+      </div>
+      <div>
+        <label class="block text-sm font-semibold text-gray-600 mb-1">提出日</label>
+        <input id="f-submit-date" type="date" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-gray-400 outline-none">
+      </div>
+      <div>
+        <label class="block text-sm font-semibold text-gray-600 mb-1">退職日（予定）</label>
+        <input id="f-resign-date" type="date" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-gray-400 outline-none">
+      </div>
+      <div>
+        <label class="block text-sm font-semibold text-gray-600 mb-1">退職理由</label>
+        <select id="f-reason" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-gray-400 outline-none">
+          <option value="自己都合">自己都合</option>
+          <option value="家庭の事情">家庭の事情</option>
+          <option value="転職">転職</option>
+          <option value="その他">その他</option>
+        </select>
+      </div>
+    </div>
+    <button onclick="generateLetter()" class="mt-5 w-full bg-gray-800 hover:bg-gray-900 text-white font-bold py-3 rounded-xl text-lg transition">生成する</button>
+  </div>
+
+  <!-- Tabs -->
+  <div id="output-area" class="hidden">
+    <div class="flex gap-2 mb-3 no-print">
+      <button onclick="switchTab('vertical')" id="tab-v" class="flex-1 py-2 rounded-lg font-semibold text-sm transition bg-gray-800 text-white">縦書き風</button>
+      <button onclick="switchTab('horizontal')" id="tab-h" class="flex-1 py-2 rounded-lg font-semibold text-sm transition bg-gray-200 text-gray-700">横書きテキスト</button>
+    </div>
+
+    <!-- Vertical preview -->
+    <div id="panel-vertical" class="bg-white rounded-2xl shadow-lg p-6 mb-4">
+      <div class="overflow-x-auto">
+        <div id="vertical-preview" class="min-h-64 text-base leading-loose mx-auto p-6" style="height: 380px; width: 100%; max-width: 560px; border: 1px solid #d1d5db; font-size: 1rem; line-height: 2.2;"></div>
+      </div>
+      <div class="flex gap-3 mt-4 no-print">
+        <button onclick="copyText()" class="flex-1 bg-blue-500 hover:bg-blue-600 text-white font-semibold py-2 rounded-lg transition text-sm">テキストをコピー</button>
+        <button onclick="window.print()" class="flex-1 bg-green-600 hover:bg-green-700 text-white font-semibold py-2 rounded-lg transition text-sm">印刷</button>
+      </div>
+    </div>
+
+    <!-- Horizontal text -->
+    <div id="panel-horizontal" class="hidden bg-white rounded-2xl shadow-lg p-6 mb-4">
+      <pre id="horizontal-text" class="text-sm leading-relaxed text-gray-700 whitespace-pre-wrap font-sans border border-gray-200 rounded-xl p-4 bg-gray-50"></pre>
+      <div class="flex gap-3 mt-4 no-print">
+        <button onclick="copyText()" class="flex-1 bg-blue-500 hover:bg-blue-600 text-white font-semibold py-2 rounded-lg transition text-sm">テキストをコピー</button>
+        <button onclick="window.print()" class="flex-1 bg-green-600 hover:bg-green-700 text-white font-semibold py-2 rounded-lg transition text-sm">印刷</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'app-factory-resignation-letter-jp-v1';
+let currentText = '';
+let currentTab = 'vertical';
+
+function pad(s) { return String(s).padStart(2, '0'); }
+function formatDateJP(d) {
+  if (!d) return '';
+  const [y, m, day] = d.split('-');
+  return `${y}年${parseInt(m)}月${parseInt(day)}日`;
+}
+
+function loadSaved() {
+  try {
+    const d = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    if (d.name) document.getElementById('f-name').value = d.name;
+    if (d.dept) document.getElementById('f-dept').value = d.dept;
+    if (d.title) document.getElementById('f-title').value = d.title;
+    if (d.submitDate) document.getElementById('f-submit-date').value = d.submitDate;
+    if (d.resignDate) document.getElementById('f-resign-date').value = d.resignDate;
+    if (d.reason) document.getElementById('f-reason').value = d.reason;
+  } catch(e) {}
+  // default today
+  if (!document.getElementById('f-submit-date').value) {
+    const n = new Date();
+    document.getElementById('f-submit-date').value = `${n.getFullYear()}-${pad(n.getMonth()+1)}-${pad(n.getDate())}`;
+  }
+}
+
+function saveInputs() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({
+    name: document.getElementById('f-name').value,
+    dept: document.getElementById('f-dept').value,
+    title: document.getElementById('f-title').value,
+    submitDate: document.getElementById('f-submit-date').value,
+    resignDate: document.getElementById('f-resign-date').value,
+    reason: document.getElementById('f-reason').value,
+  }));
+}
+
+function generateLetter() {
+  const name = document.getElementById('f-name').value.trim() || '　　　　';
+  const dept = document.getElementById('f-dept').value.trim() || '　　　　';
+  const title = document.getElementById('f-title').value.trim() || '　　　　';
+  const submitDate = formatDateJP(document.getElementById('f-submit-date').value) || '　　年　月　日';
+  const resignDate = formatDateJP(document.getElementById('f-resign-date').value) || '　　年　月　日';
+  const reason = document.getElementById('f-reason').value;
+
+  saveInputs();
+
+  const text = `退　職　届
+
+私事、このたび${reason}により、誠に勝手ながら
+
+${resignDate}をもって退職いたしたく、ここにお届け申し上げます。
+
+${submitDate}
+
+${dept}　${title}
+${name}　　印`;
+
+  currentText = text;
+
+  // Vertical
+  const vPre = document.getElementById('vertical-preview');
+  vPre.textContent = text;
+
+  // Horizontal
+  document.getElementById('horizontal-text').textContent = text;
+
+  document.getElementById('output-area').classList.remove('hidden');
+  switchTab('vertical');
+  document.getElementById('output-area').scrollIntoView({ behavior: 'smooth' });
+}
+
+function switchTab(tab) {
+  currentTab = tab;
+  const vBtn = document.getElementById('tab-v');
+  const hBtn = document.getElementById('tab-h');
+  const vPanel = document.getElementById('panel-vertical');
+  const hPanel = document.getElementById('panel-horizontal');
+  if (tab === 'vertical') {
+    vBtn.className = 'flex-1 py-2 rounded-lg font-semibold text-sm transition bg-gray-800 text-white';
+    hBtn.className = 'flex-1 py-2 rounded-lg font-semibold text-sm transition bg-gray-200 text-gray-700';
+    vPanel.classList.remove('hidden');
+    hPanel.classList.add('hidden');
+  } else {
+    hBtn.className = 'flex-1 py-2 rounded-lg font-semibold text-sm transition bg-gray-800 text-white';
+    vBtn.className = 'flex-1 py-2 rounded-lg font-semibold text-sm transition bg-gray-200 text-gray-700';
+    hPanel.classList.remove('hidden');
+    vPanel.classList.add('hidden');
+  }
+}
+
+function copyText() {
+  navigator.clipboard.writeText(currentText).then(() => {
+    const btn = event.target;
+    const orig = btn.textContent;
+    btn.textContent = '✓ コピーしました';
+    setTimeout(() => btn.textContent = orig, 2000);
+  }).catch(() => {
+    const ta = document.createElement('textarea');
+    ta.value = currentText;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+  });
+}
+
+loadSaved();
+</script>
+</body>
+</html>
